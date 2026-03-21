@@ -1,14 +1,23 @@
-# Use OpenJDK 17 as the base image
-FROM openjdk:17-jdk-slim
-
-# Set the working directory inside the container
+# ====== Build Stage (Compiles your code) ======
+FROM maven:3.9.6-eclipse-temurin-17 AS build
 WORKDIR /app
 
-# Copy the built jar file from the target folder to the container
-COPY target/*.jar app.jar
+# Copy the pom.xml and source code to the cloud server
+COPY pom.xml .
+COPY src ./src
 
-# Expose the port your app runs on
-EXPOSE 8081
+# Tell Maven to build the .jar file right now
+RUN mvn clean package -DskipTests
 
-# Command to run the application
+# ====== Run Stage (Runs your server) ======
+FROM eclipse-temurin:17-jre
+WORKDIR /app
+
+# Copy the newly built .jar file from the Build Stage
+COPY --from=build /app/target/*.jar app.jar
+
+# Expose the port
+EXPOSE 8080
+
+# Start the application
 ENTRYPOINT ["java", "-jar", "app.jar"]
